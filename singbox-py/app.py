@@ -29,8 +29,8 @@ singbox-py — 纯 Python 版 sing-box 节点脚本（shell 版 sbox-v2.sh 的�
   ARGO_AUTH      固定隧道 token（和 ARGO_DOMAIN 都填 = 固定隧道，优先固定）
   ARGO_DOMAIN    固定隧道域名（后台指到 http://localhost:8001）
   ARGO_PORT      Argo 本地 WS 入站端口，默认 8001，只听 127.0.0.1
-  CFIP           Argo 优选地址：填优选域名/IP，链接地址处用它，
-                 sni/host 保持隧道域名；空 = 地址用隧道域名
+  CFIP           Argo 优选地址：默认 cookiebot.com，链接地址处用它，
+                 sni/host 保持隧道域名；填其他优选可换，显式填空 = 不用优选
   QUIET_MODE     不填/空/填 1 = 安静模式（默认）：无例行日志、不写
                  .log/list.txt/sub.txt/sshx.txt，终端只有一行亮绿
                  [主循环] 状态（TTY 每分钟原地刷新，非 TTY 只打一次），
@@ -107,7 +107,7 @@ class Cfg:
     ARGO_AUTH = env.get("ARGO_AUTH") or ""
     ARGO_DOMAIN = env.get("ARGO_DOMAIN") or ""
     ARGO_PORT = _env_or("ARGO_PORT", "8001")
-    CFIP = env.get("CFIP") or ""
+    CFIP = env.get("CFIP", "cookiebot.com")
     PORT = env.get("PORT") or "3000"
     QUIET_MODE = not env.get("QUIET_MODE") or env.get("QUIET_MODE") == "1"
     FORCE_DOWNLOAD = bool(env.get("FORCE_DOWNLOAD"))
