@@ -18,7 +18,7 @@
  *   ARGO_PORT      隧道入口端口，默认 8001（只经隧道访问，不用对外映射）
  *   REALITY_PORT   空/0 = 不开 Reality 直连；填了 = 开（TCP 端口，要能对外连）
  *   REALITY_SNI    默认 www.nazhumi.com
- *   CFIP           链接里用的优选地址，空 = 直接用隧道域名
+ *   CFIP           链接里用的优选地址，默认 cookiebot.com；填其他优选可换，显式填空 = 不用优选
  *   KOMARI_SERVER  Komari 面板地址；再配 KOMARI_TOKEN 或 KOMARI_AD_KEY 其一就跑探针
  *   KOMARI_TOKEN / KOMARI_AD_KEY
  *   SSHX_ENABLE    1 = 开 sshx 网页终端（链接上报到面板 SSHX 区块）
@@ -61,7 +61,7 @@ const cfg = {
   ARGO_PORT: parseInt(env.ARGO_PORT || '8001', 10),
   REALITY_PORT: parseInt(env.REALITY_PORT || '0', 10) || 0,
   REALITY_SNI: env.REALITY_SNI || 'www.nazhumi.com',
-  CFIP: env.CFIP || '',
+  CFIP: env.CFIP === undefined ? 'cookiebot.com' : env.CFIP,
   KOMARI_SERVER: env.KOMARI_SERVER || '',
   KOMARI_TOKEN: env.KOMARI_TOKEN || '',
   KOMARI_AD_KEY: env.KOMARI_AD_KEY || '',
