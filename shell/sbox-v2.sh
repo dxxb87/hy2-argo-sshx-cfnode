@@ -64,7 +64,11 @@
 #         ARGO_TMP_LOG="" 覆盖成空，start_argo 里 cloudflared 的
 #         输出重定向到空文件名直接失败、进程根本没启动，推送里
 #         永远没有 Argo 节点（固定隧道和非安静模式不受影响）。
-#         初始化已挪到安静模式分支之前。
+#         初始化已挪到安静模式分支之前；
+#         Argo 优选地址 CFIP（2026-12-10）：填了优选域名/IP 时 Argo
+#         链接的地址处用 CFIP，sni/host 保持隧道域名不变（CF 边缘
+#         按 sni/host 认隧道，地址只决定连哪个边缘节点）；空 = 地址
+#         直接用隧道域名。与 xray-argo-js/py 的 CFIP 同名同义。
 #
 # IP 双栈：优先取 IPv4，拿不到退 IPv6，纯 IPv6 机器也能跑（链接自动
 # 给 v6 地址加方括号）。两个都取不到才报错退出。
@@ -100,6 +104,8 @@ export ARGO_TEMP=${ARGO_TEMP:-0}
 export ARGO_AUTH=${ARGO_AUTH:-""}          # 固定隧道 Token
 export ARGO_DOMAIN=${ARGO_DOMAIN:-""}      # 固定隧道域名，如 vless.example.com
 export ARGO_PORT=${ARGO_PORT:-8001}        # 本地 WS 入站端口（只听 127.0.0.1，不对外）
+export CFIP=${CFIP:-""}                    # Argo 优选地址：填优选域名/IP，链接地址处用它，
+                                           # sni/host 保持隧道域名；空 = 地址用隧道域名
 
 # --- 安静模式：1 = 从启动第一行起就不输出任何例行日志，终端全程只有
 #     一行 [主循环] 状态（每分钟原地刷新），不需要清屏。且四个 .log 不落盘，
@@ -673,7 +679,7 @@ gen_links() {
     # Sec-WebSocket-Protocol 头，入站已配 max_early_data，不靠链接参数。
     local enc_path
     enc_path=$(printf '%s' "$(argo_path)" | sed -e 's|/|%2F|g')
-    LINKS_TEXT="${LINKS_TEXT}vless://${UUID}@${ARGO_HOST}:443?encryption=none&security=tls&sni=${ARGO_HOST}&fp=firefox&type=ws&host=${ARGO_HOST}&path=${enc_path}#Argo-${ISP}
+    LINKS_TEXT="${LINKS_TEXT}vless://${UUID}@${CFIP:-$ARGO_HOST}:443?encryption=none&security=tls&sni=${ARGO_HOST}&fp=firefox&type=ws&host=${ARGO_HOST}&path=${enc_path}#Argo-${ISP}
 "
   fi
   [ -n "$LINKS_TEXT" ] || return 1
