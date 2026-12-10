@@ -65,10 +65,11 @@
 #         输出重定向到空文件名直接失败、进程根本没启动，推送里
 #         永远没有 Argo 节点（固定隧道和非安静模式不受影响）。
 #         初始化已挪到安静模式分支之前；
-#         Argo 优选地址 CFIP（2026-12-10）：填了优选域名/IP 时 Argo
-#         链接的地址处用 CFIP，sni/host 保持隧道域名不变（CF 边缘
-#         按 sni/host 认隧道，地址只决定连哪个边缘节点）；空 = 地址
-#         直接用隧道域名。与 xray-argo-js/py 的 CFIP 同名同义。
+#         Argo 优选地址 CFIP（2026-12-10）：Argo 链接的地址处用
+#         CFIP，sni/host 保持隧道域名不变（CF 边缘按 sni/host 认
+#         隧道，地址只决定连哪个边缘节点）；默认 cookiebot.com，
+#         填其他优选域名/IP 可换，显式填空 = 不用优选、地址直接
+#         用隧道域名。与 xray-argo-js/py 的 CFIP 同名同义。
 #
 # IP 双栈：优先取 IPv4，拿不到退 IPv6，纯 IPv6 机器也能跑（链接自动
 # 给 v6 地址加方括号）。两个都取不到才报错退出。
@@ -104,8 +105,8 @@ export ARGO_TEMP=${ARGO_TEMP:-0}
 export ARGO_AUTH=${ARGO_AUTH:-""}          # 固定隧道 Token
 export ARGO_DOMAIN=${ARGO_DOMAIN:-""}      # 固定隧道域名，如 vless.example.com
 export ARGO_PORT=${ARGO_PORT:-8001}        # 本地 WS 入站端口（只听 127.0.0.1，不对外）
-export CFIP=${CFIP:-""}                    # Argo 优选地址：填优选域名/IP，链接地址处用它，
-                                           # sni/host 保持隧道域名；空 = 地址用隧道域名
+export CFIP=${CFIP-cookiebot.com}          # Argo 优选地址：默认 cookiebot.com，链接地址处用它，
+                                           # sni/host 保持隧道域名；填其他优选可换，显式填空 = 不用优选
 
 # --- 安静模式：1 = 从启动第一行起就不输出任何例行日志，终端全程只有
 #     一行 [主循环] 状态（每分钟原地刷新），不需要清屏。且四个 .log 不落盘，
