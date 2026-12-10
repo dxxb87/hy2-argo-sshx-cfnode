@@ -1,0 +1,1 @@
+{"description":"Pure-JS sing-box node script (TUIC/Hysteria2/Reality + Argo VLESS, Komari, sshx, push to cf-node-hub), zero npm dependencies","engines":{"node":">=16"},"license":"MIT","main":"index.js","name":"singbox-js","scripts":{"start":"node index.js"},"version":"1.0.0"}
