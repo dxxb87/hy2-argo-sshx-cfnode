@@ -36,7 +36,7 @@ shell 版的纯 JS / 纯 Python 移植，功能全保留：TUIC / Hysteria2 / Re
 Argo VLESS、推送、Komari、sshx、安静模式、每日重启，环境变量与 shell 版
 同名同义（`TUIC_PORT`/`HY2_PORT` 默认 25618/`REALITY_PORT` 端口开关，
 `ARGO_TEMP=1` 临时隧道或 `ARGO_AUTH`+`ARGO_DOMAIN` 固定隧道，
-`CFIP` 填优选域名/IP 时 Argo 链接地址处用优选、sni/host 保持隧道域名）。
+`CFIP` 默认优选 `cookiebot.com`，Argo 链接地址处用优选、sni/host 保持隧道域名，显式填空不用优选）。
 零依赖：JS 版只用 Node 标准库，Python 版只用标准库（需 Python 3.8+）；
 sing-box 官方源下载（`SB_VERSION` 钉版本）+ 镜像兜底，证书和 Reality
 密钥用 sing-box 自带命令生成，不依赖 openssl。
@@ -64,7 +64,7 @@ Xray 核心，靠 fallback 让 VLESS / VMess / Trojan 三条 Argo 链接共用�
 | `ARGO_PORT` | 隧道入口端口，默认 8001，不用对外映射 |
 | `REALITY_PORT` | 填了开 Reality 直连（TCP，要能对外连）；空 = 不开 |
 | `REALITY_SNI` | 默认 `www.nazhumi.com` |
-| `CFIP` | 链接里用的优选地址，空 = 用隧道域名 |
+| `CFIP` | 链接里用的优选地址，默认 `cookiebot.com`；显式填空 = 不用优选、地址用隧道域名 |
 | `KOMARI_SERVER` + `KOMARI_TOKEN` 或 `KOMARI_AD_KEY` | 配全了顺带跑 Komari 探针 |
 | `SSHX_ENABLE=1` | 开 sshx 网页终端，链接上报到面板 SSHX 区块 |
 | `PORT` | 平台 HTTP 端口：`/` 健康检查，`/sub` 本地订阅（base64），`/links` 明文链接 |
