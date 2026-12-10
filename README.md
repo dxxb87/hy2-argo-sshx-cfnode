@@ -1,10 +1,12 @@
 # hy2-argo-sshx-cfnode
 
-三套同功能的节点脚本，适配不同运行环境，统一推送节点到 cf-node-hub 面板，并可选 Komari 探针与 sshx 网页终端。
+五套同功能的节点脚本，适配不同运行环境，统一推送节点到 cf-node-hub 面板，并可选 Komari 探针与 sshx 网页终端。
 
 | 目录 | 入口 | 核心 | 适用环境 |
 | --- | --- | --- | --- |
 | `shell/` | `sbox-v2.sh` | sing-box（TUIC / Hysteria2 / Reality + Argo VLESS） | VPS、容器、Bot 机器 |
+| `singbox-js/` | `index.js` | sing-box（同 shell 版，纯 JS 单文件） | 只有 Node 入口的机器 |
+| `singbox-py/` | `app.py` | sing-box（同 shell 版，纯 Python 单文件） | 只有 Python 入口的机器 |
 | `xray-argo-js/` | `index.js` | Xray（VLESS / VMess / Trojan 共用一条 Argo 隧道） | 只有 Node 入口的 PaaS |
 | `xray-argo-py/` | `app.py` | Xray（同 JS 版） | 只有 Python 入口的 PaaS |
 
@@ -24,10 +26,25 @@
 sing-box 核心：TUIC / Hysteria2 / VLESS Reality 直连 + Argo 一条 VLESS+WS
 （sing-box 没有 Xray 的 fallback，三个 WS 协议没法共用一个端口）。
 配置改脚本顶部：端口开关、`PUSH_TOKEN`/`PUSH_SOURCE`、Komari、sshx、
-`ARGO_TEMP=1` 临时隧道或 `ARGO_AUTH`+`ARGO_DOMAIN` 固定隧道、`QUIET_MODE`。
+`ARGO_TEMP=1` 临时隧道或 `ARGO_AUTH`+`ARGO_DOMAIN` 固定隧道、
+`CFIP` 优选地址（同下）、`QUIET_MODE`。
 前台运行 `bash sbox-v2.sh`，脚本自己托管全部子进程，无 root/systemd 也能跑。
 
-## JS / Python 版（xray-argo-js、xray-argo-py）
+## sing-box JS / Python 版（singbox-js、singbox-py）
+
+shell 版的纯 JS / 纯 Python 移植，功能全保留：TUIC / Hysteria2 / Reality /
+Argo VLESS、推送、Komari、sshx、安静模式、每日重启，环境变量与 shell 版
+同名同义（`TUIC_PORT`/`HY2_PORT` 默认 25618/`REALITY_PORT` 端口开关，
+`ARGO_TEMP=1` 临时隧道或 `ARGO_AUTH`+`ARGO_DOMAIN` 固定隧道，
+`CFIP` 填优选域名/IP 时 Argo 链接地址处用优选、sni/host 保持隧道域名）。
+零依赖：JS 版只用 Node 标准库，Python 版只用标准库（需 Python 3.8+）；
+sing-box 官方源下载（`SB_VERSION` 钉版本）+ 镜像兜底，证书和 Reality
+密钥用 sing-box 自带命令生成，不依赖 openssl。
+另加 `PORT`（默认 3000）健康检查 + `/sub`、`/links` 本地订阅（PaaS 必需）。
+注意 TUIC / HY2 是 UDP 入站：平台不给 UDP 端口时这两条链接连不上，
+那种环境实际只能用 Argo（+ 分配了 TCP 端口时的 Reality）。
+
+## Xray JS / Python 版（xray-argo-js、xray-argo-py）
 
 Xray 核心，靠 fallback 让 VLESS / VMess / Trojan 三条 Argo 链接共用一个
 入口端口、一条隧道；可选一个 Reality 直连。没有 TUIC，HY2 不成熟不用。
