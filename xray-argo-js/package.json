@@ -1,0 +1,1 @@
+{"description":"Pure-JS Xray + Argo tunnel nodes for Node-only PaaS platforms (VLESS/VMess/Trojan over one fallback port, optional Reality, Komari agent, sshx, push to cf-node-hub)","engines":{"node":">=16"},"license":"MIT","main":"index.js","name":"xray-argo-js","scripts":{"start":"node index.js"},"version":"1.0.0"}
