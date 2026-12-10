@@ -24,8 +24,8 @@
  *   ARGO_AUTH + ARGO_DOMAIN  都填 = 固定隧道（优先于临时），
  *                  域名在 CF 后台指到 http://localhost:8001
  *   ARGO_PORT      Argo 本地 WS 入站端口，默认 8001，只听 127.0.0.1
- *   CFIP           Argo 优选地址：填优选域名/IP，链接地址处用它，
- *                  sni/host 保持隧道域名；空 = 地址用隧道域名
+ *   CFIP           Argo 优选地址：默认 cookiebot.com，链接地址处用它，
+ *                  sni/host 保持隧道域名；填其他优选可换，显式填空 = 不用优选
  *   QUIET_MODE     不填/空/1 = 安静模式（默认）：无例行日志、不写 .log 与
  *                  list.txt/sub.txt/sshx.txt，终端只有一行 [主循环] 状态；
  *                  0 = 日志模式：完整日志 + argo.log 等文件落盘（排障用）
@@ -72,7 +72,7 @@ const cfg = {
   ARGO_AUTH: env.ARGO_AUTH || '',
   ARGO_DOMAIN: env.ARGO_DOMAIN || '',
   ARGO_PORT: portVar('ARGO_PORT', '8001'),
-  CFIP: env.CFIP || '',
+  CFIP: env.CFIP === undefined ? 'cookiebot.com' : env.CFIP,
   UUID: env.UUID || '',
   PORT: parseInt(env.PORT || '3000', 10) || 3000,
   QUIET_MODE: !env.QUIET_MODE || env.QUIET_MODE === '1',
