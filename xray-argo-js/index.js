@@ -22,7 +22,9 @@
  *   KOMARI_SERVER  Komari 面板地址；再配 KOMARI_TOKEN 或 KOMARI_AD_KEY 其一就跑探针
  *   KOMARI_TOKEN / KOMARI_AD_KEY
  *   SSHX_ENABLE    1 = 开 sshx 网页终端（链接上报到面板 SSHX 区块）
+ *                  （布尔开关在代码配置段直接改数字：1=开、0=关；环境变量填了 1/0 时听环境变量的，没填才看代码，同 shell 版）
  *   PORT           平台给的 HTTP 端口（健康检查 + /sub 本地订阅），默认 3000
+ *   FORCE_DOWNLOAD 1 = 忽略 .npm 二进制缓存、强制重新下载（排障用）
  *   QUIET_MODE     和 bash 版同名同义：默认 1 = 安静模式，从启动第一行起
  *                  不输出例行日志（子进程输出也不打、argo.log 不落盘），
  *                  终端全程只有一行 [主循环] 状态（每分钟原地刷新，
@@ -65,12 +67,15 @@ const cfg = {
   KOMARI_SERVER: env.KOMARI_SERVER || '',
   KOMARI_TOKEN: env.KOMARI_TOKEN || '',
   KOMARI_AD_KEY: env.KOMARI_AD_KEY || '',
-  SSHX_ENABLE: env.SSHX_ENABLE === '1',
+  SSHX_ENABLE: 0,  // 1 = 开 sshx 网页终端，0 = 关
   PORT: parseInt(env.PORT || '3000', 10),
   XRAY_VERSION: env.XRAY_VERSION || '',
-  // 和 bash 版 ${QUIET_MODE:-1} 同义：不填/空/填 1 = 安静，填 0（或其它）= 日志模式
-  QUIET_MODE: !env.QUIET_MODE || env.QUIET_MODE === '1',
+  QUIET_MODE: 1,   // 1 = 安静模式，0 = 日志模式
+  FORCE_DOWNLOAD: 0,  // 1 = 强制重新下载（排障用），0 = 用缓存
 };
+// 开关优先级：先看环境变量，填了 1/0 就听环境变量的；没填才看上面代码里的数字
+for (const k of ['SSHX_ENABLE', 'QUIET_MODE', 'FORCE_DOWNLOAD'])
+  if (env[k]) cfg[k] = env[k] === '1' ? 1 : 0;
 // 服务器名称：PUSH_SOURCE（或 NAME 别名）优先，空 = 自动取主机名
 cfg.NAME = cleanName(cfg.PUSH_SOURCE || os.hostname()) || 'node';
 
@@ -204,7 +209,7 @@ async function acquire(name, url, extractor) {
   const savedFile = path.join(FP, `.${name}.path`);
   let old = '';
   try { old = fs.readFileSync(savedFile, 'utf8').trim(); } catch {}
-  if (old && fs.existsSync(old) && fs.statSync(old).size > 0) {
+  if (!cfg.FORCE_DOWNLOAD && old && fs.existsSync(old) && fs.statSync(old).size > 0) {
     const nw = randName();
     fs.renameSync(old, nw);
     fs.chmodSync(nw, 0o755);
