@@ -421,7 +421,8 @@ function startCloudflared() {
         if (!cfg.QUIET_MODE) process.stdout.write('[cloudflared] ' + d);
         if (logStream) logStream.write(d);
         buf = (buf + d.toString()).slice(-8192);
-        const m = buf.match(/https:\/\/([a-z0-9-]+\.trycloudflare\.com)/);
+        // 真临时域名是多单词连字符形式；排除 api.trycloudflare.com（建隧道 API 地址）
+        const m = buf.match(/https:\/\/((?!api\.)[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com)/);
         if (m && m[1] !== ARGO_HOST) {
           ARGO_HOST = m[1];
           log(`[Argo] 临时隧道域名: ${ARGO_HOST}`);
