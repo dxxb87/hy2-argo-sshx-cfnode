@@ -80,6 +80,13 @@
 #         填了以环境变量为准。JS/PY 版同语义：配置段开关就是
 #         一个数字（1=开、0=关），配置段后统一做一次环境变量
 #         覆盖——环境变量填了听环境变量的，没填才看代码数字。
+#         修复临时隧道假域名（2026-12-11，singbox-py 实机发现，
+#         五版同修）：cloudflared 日志里建隧道的
+#         https://api.trycloudflare.com 一行会先于真域名出现，
+#         旧抓取正则取第一个 *.trycloudflare.com 匹配，把 api
+#         当隧道域名生成假链接推送。真临时域名是多单词连字符
+#         形式，现抓取要求标签至少含一个连字符（JS/PY 版另加
+#         负向前瞻显式排除 api，双保险），api 不再误抓。
 #
 # IP 双栈：优先取 IPv4，拿不到退 IPv6，纯 IPv6 机器也能跑（链接自动
 # 给 v6 地址加方括号）。两个都取不到才报错退出。
@@ -865,10 +872,12 @@ start_sshx() {
   return 0
 }
 
-# 从 cloudflared 输出里抓临时隧道域名（只要主机名，不要 https:// 前缀）
+# 从 cloudflared 输出里抓临时隧道域名（只要主机名，不要 https:// 前缀）。
+# 真临时域名是多单词连字符形式，要求标签至少含一个连字符，
+# 排除 api.trycloudflare.com（建隧道 API 地址，无连字符）
 parse_argo_domain() {
   [ -f "$1" ] || return 0
-  grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$1" 2>/dev/null | head -n 1 | sed -e 's|https://||'
+  grep -oE 'https://[a-z0-9]+(-[a-z0-9]+)+\.trycloudflare\.com' "$1" 2>/dev/null | head -n 1 | sed -e 's|https://||'
 }
 
 # 等临时域名出现（最多 $1 秒），抓到写进 ARGO_HOST；安静模式抓到即删抓取文件
