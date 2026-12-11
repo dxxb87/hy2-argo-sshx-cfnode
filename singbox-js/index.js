@@ -21,6 +21,7 @@
  *                  都填时 TOKEN 优先（自动发现身份文件落在 .npm，别删）
  *   SSHX_ENABLE    1 = 开 sshx 网页终端，链接上报面板 SSHX 区块
  *   ARGO_TEMP      1 = 临时隧道（随机 *.trycloudflare.com，每次重启变）
+ *                  （布尔开关在代码配置段直接改数字：1=开、0=关；环境变量填了 1/0 时听环境变量的，没填才看代码，同 shell 版）
  *   ARGO_AUTH + ARGO_DOMAIN  都填 = 固定隧道（优先于临时），
  *                  域名在 CF 后台指到 http://localhost:8001
  *   ARGO_PORT      Argo 本地 WS 入站端口，默认 8001，只听 127.0.0.1
@@ -30,6 +31,7 @@
  *                  list.txt/sub.txt/sshx.txt，终端只有一行 [主循环] 状态；
  *                  0 = 日志模式：完整日志 + argo.log 等文件落盘（排障用）
  *   UUID           不填自动生成存 .npm/uuid.txt（shell 版没有此变量，方便 PaaS 固定身份）
+ *   FORCE_DOWNLOAD 1 = 忽略 .npm 二进制缓存、强制重新下载（排障用）
  *   PORT           平台 HTTP 端口，默认 3000：/ 健康检查、/sub 本地订阅、
  *                  /links 明文链接（shell 版没有，PaaS 必需）
  *
@@ -67,16 +69,20 @@ const cfg = {
   KOMARI_SERVER: env.KOMARI_SERVER || '',
   KOMARI_TOKEN: env.KOMARI_TOKEN || '',
   KOMARI_AD_KEY: env.KOMARI_AD_KEY || '',
-  SSHX_ENABLE: env.SSHX_ENABLE === '1',
-  ARGO_TEMP: env.ARGO_TEMP === '1',
+  SSHX_ENABLE: 0,  // 1 = 开 sshx 网页终端，0 = 关
+  ARGO_TEMP: 0,    // 1 = 开临时隧道，0 = 关
   ARGO_AUTH: env.ARGO_AUTH || '',
   ARGO_DOMAIN: env.ARGO_DOMAIN || '',
   ARGO_PORT: portVar('ARGO_PORT', '8001'),
   CFIP: env.CFIP === undefined ? 'cookiebot.com' : env.CFIP,
   UUID: env.UUID || '',
   PORT: parseInt(env.PORT || '3000', 10) || 3000,
-  QUIET_MODE: !env.QUIET_MODE || env.QUIET_MODE === '1',
+  QUIET_MODE: 1,   // 1 = 安静模式，0 = 日志模式
+  FORCE_DOWNLOAD: 0,  // 1 = 强制重新下载（排障用），0 = 用缓存
 };
+// 开关优先级：先看环境变量，填了 1/0 就听环境变量的；没填才看上面代码里的数字
+for (const k of ['SSHX_ENABLE', 'ARGO_TEMP', 'QUIET_MODE', 'FORCE_DOWNLOAD'])
+  if (env[k]) cfg[k] = env[k] === '1' ? 1 : 0;
 const cleanName = (s) => (s || '').replace(/[^\w.-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 64);
 const NAME = cleanName(cfg.PUSH_SOURCE || os.hostname()) || 'unknown';
 
@@ -235,7 +241,7 @@ function cacheReuse(name) {
   const savedFile = path.join(FP, `.${name}.path`);
   let old = '';
   try { old = fs.readFileSync(savedFile, 'utf8').trim(); } catch {}
-  if (!process.env.FORCE_DOWNLOAD && old && fs.existsSync(old) && fs.statSync(old).size > 0) {
+  if (!cfg.FORCE_DOWNLOAD && old && fs.existsSync(old) && fs.statSync(old).size > 0) {
     const nw = randName();
     fs.renameSync(old, nw);
     fs.chmodSync(nw, 0o755);
@@ -291,7 +297,7 @@ async function acquireSingbox() {
     log(`[缓存] sing-box ${why}`);
     return nw;
   };
-  if (!process.env.FORCE_DOWNLOAD && cacheOk && haveSrc === want) {
+  if (!cfg.FORCE_DOWNLOAD && cacheOk && haveSrc === want) {
     return reuseOld(`跳过下载，复用官方版 ${cfg.SB_VERSION} 并改名`);
   }
   const ourl = `https://github.com/SagerNet/sing-box/releases/download/v${cfg.SB_VERSION}/sing-box-${cfg.SB_VERSION}-linux-${ARCH.sb}.tar.gz`;
