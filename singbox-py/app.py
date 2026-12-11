@@ -98,7 +98,8 @@ class Cfg:
     UUID = env.get("UUID") or ""
     PUSH_HUB = env.get("PUSH_HUB") or "https://jd.dsb.loc.cc"
     PUSH_TOKEN = env.get("PUSH_TOKEN") or ""
-    NAME = _clean_name(env.get("PUSH_SOURCE") or socket.gethostname()) or "unknown"
+    PUSH_SOURCE = env.get("PUSH_SOURCE") or ""  # 本机在面板里的名字（服务器名称），空 = 自动取主机名
+    NAME = _clean_name(PUSH_SOURCE or socket.gethostname()) or "unknown"
     KOMARI_SERVER = env.get("KOMARI_SERVER") or ""
     KOMARI_TOKEN = env.get("KOMARI_TOKEN") or ""
     KOMARI_AD_KEY = env.get("KOMARI_AD_KEY") or ""
