@@ -53,7 +53,7 @@ const env = process.env;
 const cleanName = (s) => (s || '').replace(/[^\w.-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 64);
 const cfg = {
   UUID: env.UUID || '',
-  NAME: cleanName(env.PUSH_SOURCE || env.NAME || os.hostname()) || 'node',
+  PUSH_SOURCE: env.PUSH_SOURCE || env.NAME || '',  // 本机在面板里的名字（服务器名称），空 = 自动取主机名
   PUSH_HUB: env.PUSH_HUB || 'https://jd.dsb.loc.cc',
   PUSH_TOKEN: env.PUSH_TOKEN || '',
   ARGO_AUTH: env.ARGO_AUTH || '',
@@ -71,6 +71,8 @@ const cfg = {
   // 和 bash 版 ${QUIET_MODE:-1} 同义：不填/空/填 1 = 安静，填 0（或其它）= 日志模式
   QUIET_MODE: !env.QUIET_MODE || env.QUIET_MODE === '1',
 };
+// 服务器名称：PUSH_SOURCE（或 NAME 别名）优先，空 = 自动取主机名
+cfg.NAME = cleanName(cfg.PUSH_SOURCE || os.hostname()) || 'node';
 
 const ARGO_FIXED = !!(cfg.ARGO_AUTH && cfg.ARGO_DOMAIN);
 if (!cfg.QUIET_MODE && ((cfg.ARGO_AUTH && !cfg.ARGO_DOMAIN) || (!cfg.ARGO_AUTH && cfg.ARGO_DOMAIN))) {
