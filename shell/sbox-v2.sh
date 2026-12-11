@@ -70,6 +70,16 @@
 #         隧道，地址只决定连哪个边缘节点）；默认 cookiebot.com，
 #         填其他优选域名/IP 可换，显式填空 = 不用优选、地址直接
 #         用隧道域名。与 xray-argo-js/py 的 CFIP 同名同义。
+#         FORCE_DOWNLOAD 显式化（2026-12-11）：原先只藏在下载函数里
+#         判断非空，顶部配置看不到、填 0 也会强制重下；现顶部独立
+#         一行，只有 =1 才忽略二进制缓存强制重下，与 JS/PY 版同义。
+#         布尔开关代码内默认值说明（2026-12-11）：SSHX_ENABLE /
+#         ARGO_TEMP / QUIET_MODE / FORCE_DOWNLOAD 本就是
+#         ${变量:-默认值} 写法，顶部配置注释里点明改冒号后面的
+#         0/1 即可在代码里直接开/关，不必设环境变量；环境变量
+#         填了以环境变量为准。JS/PY 版同语义：配置段开关就是
+#         一个数字（1=开、0=关），配置段后统一做一次环境变量
+#         覆盖——环境变量填了听环境变量的，没填才看代码数字。
 #
 # IP 双栈：优先取 IPv4，拿不到退 IPv6，纯 IPv6 机器也能跑（链接自动
 # 给 v6 地址加方括号）。两个都取不到才报错退出。
@@ -94,14 +104,14 @@ export KOMARI_AD_KEY=${KOMARI_AD_KEY:-""}  # 方式二：自动发现密钥（�
                                            # 机器自己注册，不用逐台建节点；和 TOKEN 都填时优先用 TOKEN）
 
 # --- sshx 网页终端：1 才开（链接等于终端钥匙，别外传）---
-export SSHX_ENABLE=${SSHX_ENABLE:-0}
+export SSHX_ENABLE=${SSHX_ENABLE:-0}  # 改冒号后面的 0 为 1 即可在代码里直接开；环境变量填了以环境变量为准
 
 # --- Argo 隧道（cloudflared）：只带一条 VLESS+WS 节点，机器没公网端口也能用 ---
 #     固定隧道：ARGO_AUTH + ARGO_DOMAIN 都填（CF Zero Trust 里建隧道拿到 Token，
 #     域名在后台指到 http://localhost:8001，只配这一条就行）；都填时优先固定。
 #     临时隧道：ARGO_TEMP=1（免账号，随机 *.trycloudflare.com 域名，每次重启必变，
 #     脚本自动抓新域名、重拼链接、重新推送）。
-export ARGO_TEMP=${ARGO_TEMP:-0}
+export ARGO_TEMP=${ARGO_TEMP:-0}      # 改冒号后面的 0 为 1 即可在代码里直接开临时隧道；环境变量填了以环境变量为准
 export ARGO_AUTH=${ARGO_AUTH:-""}          # 固定隧道 Token
 export ARGO_DOMAIN=${ARGO_DOMAIN:-""}      # 固定隧道域名，如 vless.example.com
 export ARGO_PORT=${ARGO_PORT:-8001}        # 本地 WS 入站端口（只听 127.0.0.1，不对外）
@@ -114,7 +124,8 @@ export CFIP=${CFIP-cookiebot.com}          # Argo 优选地址：默认 cookiebo
 #     内存发（重启后按 uuid/密钥/当前 IP 重新拼出来再推，不依赖旧文件）。
 #     只有致命错误（配置非法/取不到 IP/下载失败等会退出的）仍会打印。
 #     设 0 = 全程完整日志 + 全部文件照常生成（排障时用）---
-export QUIET_MODE=${QUIET_MODE:-1}
+export QUIET_MODE=${QUIET_MODE:-1}    # 改冒号后面的 1 为 0 即可在代码里直接开日志模式；环境变量填了以环境变量为准
+export FORCE_DOWNLOAD=${FORCE_DOWNLOAD:-0}  # 1 = 忽略 .npm 里的二进制缓存、强制重新下载（排障用，平时填 0/不填）；改冒号后面的 0 为 1 即可在代码里直接开，环境变量填了以环境变量为准
 
 # ================== 基础环境 ==================
 cd "$(dirname "$0")" || exit 1
@@ -405,7 +416,7 @@ acquire_plain() {
   local name="$1" url="$2"
   local saved="${FILE_PATH}/.${name}.path" old="" new=""
   [ -f "$saved" ] && old=$(cat "$saved")
-  if [ -z "${FORCE_DOWNLOAD:-}" ] && [ -n "$old" ] && [ -s "$old" ] && [ -x "$old" ]; then
+  if [ "${FORCE_DOWNLOAD:-0}" != "1" ] && [ -n "$old" ] && [ -s "$old" ] && [ -x "$old" ]; then
     new="$(random_name)"
     mv "$old" "$new"
     chmod +x "$new"
@@ -426,7 +437,7 @@ acquire_sshx() {
   local url="$1"
   local saved="${FILE_PATH}/.sshx.path" old="" new="" tmpdir tmp_tar
   [ -f "$saved" ] && old=$(cat "$saved")
-  if [ -z "${FORCE_DOWNLOAD:-}" ] && [ -n "$old" ] && [ -s "$old" ] && [ -x "$old" ]; then
+  if [ "${FORCE_DOWNLOAD:-0}" != "1" ] && [ -n "$old" ] && [ -s "$old" ] && [ -x "$old" ]; then
     new="$(random_name)"
     mv "$old" "$new"
     chmod +x "$new"
@@ -473,7 +484,7 @@ acquire_singbox() {
   local cache_ok=0
   [ -n "$old" ] && [ -s "$old" ] && [ -x "$old" ] && cache_ok=1
 
-  if [ -z "${FORCE_DOWNLOAD:-}" ] && [ "$cache_ok" = "1" ] && [ "$have_src" = "$want" ]; then
+  if [ "${FORCE_DOWNLOAD:-0}" != "1" ] && [ "$cache_ok" = "1" ] && [ "$have_src" = "$want" ]; then
     local new; new="$(random_name)"
     mv "$old" "$new"; chmod +x "$new"
     log "[缓存] sing-box 跳过下载，复用官方版 $SB_VERSION 并改名"
