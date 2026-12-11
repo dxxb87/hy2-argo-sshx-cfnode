@@ -23,7 +23,9 @@ xray-argo-py — 纯 Python 版 Xray + Argo 隧道节点（给只有 Python 入�
   KOMARI_SERVER  Komari 面板地址；再配 KOMARI_TOKEN 或 KOMARI_AD_KEY 其一就跑探针
   KOMARI_TOKEN / KOMARI_AD_KEY
   SSHX_ENABLE    1 = 开 sshx 网页终端（链接上报到面板 SSHX 区块）
+                 （布尔开关在代码配置段直接改数字：1=开、0=关；环境变量填了 1/0 时听环境变量的，没填才看代码，同 shell 版）
   PORT           平台给的 HTTP 端口（健康检查 + /sub 本地订阅），默认 3000
+  FORCE_DOWNLOAD 1 = 忽略 .npm 二进制缓存、强制重新下载（排障用）
   QUIET_MODE     和 bash / JS 版同名同义：不填/空/填 1 = 安静模式（默认），
                  从启动第一行起不打日志、不写 argo.log，终端只显示一行
                  [主循环] 状态（平台日志里只出现一次）；填 0 = 日志模式，
@@ -82,6 +84,7 @@ def _clean_name(s):
     return s[:64]
 
 
+
 class Cfg:
     UUID = env.get("UUID", "") or ""
     PUSH_SOURCE = env.get("PUSH_SOURCE") or env.get("NAME") or ""  # 本机在面板里的名字（服务器名称），空 = 自动取主机名
@@ -97,14 +100,20 @@ class Cfg:
     KOMARI_SERVER = env.get("KOMARI_SERVER") or ""
     KOMARI_TOKEN = env.get("KOMARI_TOKEN") or ""
     KOMARI_AD_KEY = env.get("KOMARI_AD_KEY") or ""
-    SSHX_ENABLE = env.get("SSHX_ENABLE") == "1"
+    SSHX_ENABLE = 0  # 1 = 开 sshx 网页终端，0 = 关
     PORT = _parse_int(env.get("PORT") or "3000", 3000)
     XRAY_VERSION = env.get("XRAY_VERSION") or ""
-    # 和 bash 版 ${QUIET_MODE:-1} / JS 版同义：不填/空/填 1 = 安静，填 0（或其它）= 日志模式
-    QUIET_MODE = not env.get("QUIET_MODE") or env.get("QUIET_MODE") == "1"
+    QUIET_MODE = 1   # 1 = 安静模式，0 = 日志模式
+    FORCE_DOWNLOAD = 0  # 1 = 强制重新下载（排障用），0 = 用缓存
 
 
 cfg = Cfg
+
+# 开关优先级：先看环境变量，填了 1/0 就听环境变量的；没填才看上面代码里的数字
+for _k in ("SSHX_ENABLE", "QUIET_MODE", "FORCE_DOWNLOAD"):
+    if env.get(_k):
+        setattr(Cfg, _k, 1 if env[_k] == "1" else 0)
+
 ARGO_FIXED = bool(cfg.ARGO_AUTH and cfg.ARGO_DOMAIN)
 if not cfg.QUIET_MODE and ((cfg.ARGO_AUTH and not cfg.ARGO_DOMAIN) or (not cfg.ARGO_AUTH and cfg.ARGO_DOMAIN)):
     print("[Argo] ARGO_AUTH 和 ARGO_DOMAIN 要一起填，只填一个，固定隧道不生效，走临时隧道", flush=True)
@@ -225,7 +234,7 @@ def acquire(name, url, extractor):
         old = saved_file.read_text(encoding="utf-8").strip()
     except OSError:
         old = ""
-    if old and os.path.exists(old) and os.path.getsize(old) > 0:
+    if not cfg.FORCE_DOWNLOAD and old and os.path.exists(old) and os.path.getsize(old) > 0:
         nw = _rand_name()
         os.rename(old, nw)
         os.chmod(nw, 0o755)
