@@ -928,9 +928,10 @@ def start_cloudflared():
     def _on_data(d):
         global ARGO_HOST
         buf[0] = (buf[0] + d.decode("utf-8", errors="replace"))[-8192:]
-        m = re.search(r"https://([a-z0-9-]+)\.trycloudflare\.com", buf[0])
+        # 真临时域名是多单词连字符形式；排除 api.trycloudflare.com（建隧道 API 地址）
+        m = re.search(r"https://((?!api\.)[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com)", buf[0])
         if m:
-            host = m.group(1) + ".trycloudflare.com"
+            host = m.group(1)
             with _state_lock:
                 changed = host != ARGO_HOST
                 if changed:
