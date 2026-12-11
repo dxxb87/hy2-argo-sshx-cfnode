@@ -84,7 +84,8 @@ def _clean_name(s):
 
 class Cfg:
     UUID = env.get("UUID", "") or ""
-    NAME = _clean_name(env.get("PUSH_SOURCE") or env.get("NAME") or socket.gethostname()) or "node"
+    PUSH_SOURCE = env.get("PUSH_SOURCE") or env.get("NAME") or ""  # 本机在面板里的名字（服务器名称），空 = 自动取主机名
+    NAME = _clean_name(PUSH_SOURCE or socket.gethostname()) or "node"
     PUSH_HUB = env.get("PUSH_HUB") or "https://jd.dsb.loc.cc"
     PUSH_TOKEN = env.get("PUSH_TOKEN") or ""
     ARGO_AUTH = env.get("ARGO_AUTH") or ""
