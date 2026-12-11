@@ -26,6 +26,7 @@ singbox-py — 纯 Python 版 sing-box 节点脚本（shell 版 sbox-v2.sh 的�
   KOMARI_TOKEN / KOMARI_AD_KEY
   SSHX_ENABLE    1 = 开 sshx 网页终端，链接上报到面板 SSHX 区块
   ARGO_TEMP      1 = 临时隧道（随机 *.trycloudflare.com，每次重启变）
+                 （布尔开关在代码配置段直接改数字：1=开、0=关；环境变量填了 1/0 时听环境变量的，没填才看代码，同 shell 版）
   ARGO_AUTH      固定隧道 token（和 ARGO_DOMAIN 都填 = 固定隧道，优先固定）
   ARGO_DOMAIN    固定隧道域名（后台指到 http://localhost:8001）
   ARGO_PORT      Argo 本地 WS 入站端口，默认 8001，只听 127.0.0.1
@@ -38,6 +39,7 @@ singbox-py — 纯 Python 版 sing-box 节点脚本（shell 版 sbox-v2.sh 的�
                  argo.log/list.txt/sub.txt/sshx.txt 落盘，排障用。
                  临时域名/sshx 链接抓取走累积缓冲，防输出分片漏抓；
                  sshx 只认带结束边界的完整链接，不抓半截上报。
+  FORCE_DOWNLOAD 1 = 忽略 .npm 二进制缓存、强制重新下载（排障用）
   PORT           平台 HTTP 端口，默认 3000：/ 健康检查、/sub base64
                  订阅、/links 明文链接（PaaS 必需，shell 版没有）
 
@@ -90,6 +92,7 @@ def _clean_name(s):
     return s[:64]
 
 
+
 class Cfg:
     TUIC_PORT = _env_or("TUIC_PORT", "")
     HY2_PORT = _env_or("HY2_PORT", "25618")
@@ -103,18 +106,23 @@ class Cfg:
     KOMARI_SERVER = env.get("KOMARI_SERVER") or ""
     KOMARI_TOKEN = env.get("KOMARI_TOKEN") or ""
     KOMARI_AD_KEY = env.get("KOMARI_AD_KEY") or ""
-    SSHX_ENABLE = env.get("SSHX_ENABLE") == "1"
-    ARGO_TEMP = env.get("ARGO_TEMP") == "1"
+    SSHX_ENABLE = 0  # 1 = 开 sshx 网页终端，0 = 关
+    ARGO_TEMP = 0    # 1 = 开临时隧道，0 = 关
     ARGO_AUTH = env.get("ARGO_AUTH") or ""
     ARGO_DOMAIN = env.get("ARGO_DOMAIN") or ""
     ARGO_PORT = _env_or("ARGO_PORT", "8001")
     CFIP = env.get("CFIP", "cookiebot.com")
     PORT = env.get("PORT") or "3000"
-    QUIET_MODE = not env.get("QUIET_MODE") or env.get("QUIET_MODE") == "1"
-    FORCE_DOWNLOAD = bool(env.get("FORCE_DOWNLOAD"))
+    QUIET_MODE = 1   # 1 = 安静模式，0 = 日志模式
+    FORCE_DOWNLOAD = 0  # 1 = 强制重新下载（排障用），0 = 用缓存
 
 
 cfg = Cfg
+
+# 开关优先级：先看环境变量，填了 1/0 就听环境变量的；没填才看上面代码里的数字
+for _k in ("SSHX_ENABLE", "ARGO_TEMP", "QUIET_MODE", "FORCE_DOWNLOAD"):
+    if env.get(_k):
+        setattr(Cfg, _k, 1 if env[_k] == "1" else 0)
 
 # --- 智能开关：填了才跑，不填不跑（同 shell 版）---
 PUSH_ON = bool(cfg.PUSH_TOKEN)
